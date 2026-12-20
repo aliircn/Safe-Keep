@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>کیپ امن | یادداشت‌برداری هوشمند و رمزنگاری‌شده</title>
+
+  <!-- فونت فارسی Vazirmatn از گوگل فونت -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- آیکون‌های Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* اسکرول‌بار سفارشی و ظریف */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.7);
+    }
+
+    /* رنگ‌های کارت یادداشت در حالت روشن و تاریک (الهام‌گرفته از Google Keep) */
+    .note-bg-default { background-color: #ffffff; border-color: #e2e8f0; }
+    .dark .note-bg-default { background-color: #202124; border-color: #3c4043; }
+
+    .note-bg-coral { background-color: #faafa8; border-color: #f28b82; }
+    .dark .note-bg-coral { background-color: #77172e; border-color: #9e2a47; }
+
+    .note-bg-peach { background-color: #f39f76; border-color: #e68a5c; }
+    .dark .note-bg-peach { background-color: #692b17; border-color: #8f3d23; }
+
+    .note-bg-sand { background-color: #fff8b8; border-color: #f2e88a; }
+    .dark .note-bg-sand { background-color: #7c4a03; border-color: #9e6108; }
+
+    .note-bg-mint { background-color: #e2f6d3; border-color: #c2e7a8; }
+    .dark .note-bg-mint { background-color: #264d3b; border-color: #366b52; }
+
+    .note-bg-sage { background-color: #b4ddd3; border-color: #8fc7b9; }
+    .dark .note-bg-sage { background-color: #0c625d; border-color: #137f78; }
+
+    .note-bg-fog { background-color: #d4e4ed; border-color: #b3cddc; }
+    .dark .note-bg-fog { background-color: #256377; border-color: #327e96; }
+
+    .note-bg-dusk { background-color: #d3bfdb; border-color: #b79bc2; }
+    .dark .note-bg-dusk { background-color: #472e5b; border-color: #61417a; }
+
+    .note-bg-blossom { background-color: #f6e2dd; border-color: #e8c7be; }
+    .dark .note-bg-blossom { background-color: #6c394f; border-color: #8a4b66; }
+
+    /* افکت نمایش کارت‌های شبکه‌ای */
+    .masonry-grid {
+      column-count: 1;
+      column-gap: 1rem;
+    }
+    @media (min-width: 640px) { .masonry-grid { column-count: 2; } }
+    @media (min-width: 1024px) { .masonry-grid { column-count: 3; } }
+    @media (min-width: 1280px) { .masonry-grid { column-count: 4; } }
+
+    .masonry-item {
+      break-inside: avoid;
+      margin-bottom: 1rem;
+    }
+
+    /* انیمیشن Toast */
+    @keyframes slideUp {
+      from { transform: translate(-50%, 100%); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-[#17181b] dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- نوار ابزار بالا (Top Navbar) -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-[#202124]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-700/80 px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2 sm:gap-4">
+
+      <!-- بخش راست: دکمه منو و لوگو -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button id="btnToggleSidebar" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700/60 transition" title="منوی کناری">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="flex items-center gap-2 cursor-pointer" onclick="app.setFilter('all')">
+          <div class="w-9 h-9 rounded-xl bg-amber-400 dark:bg-amber-500 text-slate-900 flex items-center justify-center shadow-sm">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <span class="font-bold text-lg tracking-tight hidden sm:inline">کیپ امن</span>
+        </div>
+      </div>
+
+      <!-- بخش وسط: جستجوی سریع -->
+      <div class="flex-1 max-w-2xl">
+        <div class="relative flex items-center">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="جستجو در عنوان، متن و برچسب‌ها..."
+            class="w-full bg-slate-100 dark:bg-slate-800/90 text-sm rounded-xl py-2.5 pr-10 pl-9 border border-transparent focus:border-amber-400 focus:bg-white dark:focus:bg-[#2b2d31] focus:outline-none transition shadow-inner dark:shadow-none" />
+          <button id="btnClearSearch" class="hidden absolute left-2.5 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- بخش چپ: دکمه‌های کاربردی -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <!-- قفل مجدد همه -->
+        <button id="btnLockAll" class="p-2 rounded-full hover:bg-amber-100 dark:hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 transition hidden" title="قفل مجدد همه یادداشت‌ها">
+          <i data-lucide="lock" class="w-5 h-5"></i>
+        </button>
+
+        <!-- تغییر چیدمان (شبکه‌ای/لیستی) -->
+        <button id="btnToggleLayout" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700/60 transition hidden sm:flex" title="تغییر چیدمان">
+          <i data-lucide="list" id="layoutIcon" class="w-5 h-5"></i>
+        </button>
+
+        <!-- خروجی / ورودی (گوگل درایو و وان‌درایو) -->
+        <button id="btnOpenBackup" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700/60 transition" title="پشتیبان‌گیری و بازیابی (Google Drive / OneDrive)">
+          <i data-lucide="cloud-upload" class="w-5 h-5"></i>
+        </button>
+
+        <!-- تنظیمات امنیت -->
+        <button id="btnOpenSecurity" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700/60 transition" title="تنظیمات امنیت و اثر انگشت">
+          <i data-lucide="fingerprint" class="w-5 h-5"></i>
+        </button>
+
+        <!-- تغییر حالت شب/روز -->
+        <button id="btnToggleTheme" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700/60 transition" title="حالت شب/روز">
+          <i data-lucide="moon" id="themeIcon" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ساختار اصلی صفحه (سایدبار + محتوا) -->
+  <div class="flex flex-1 max-w-[1600px] w-full mx-auto relative">
+
+    <!-- پس‌زمینه تیره سایدبار در موبایل -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/40 z-20 hidden lg:hidden" onclick="app.toggleSidebar(false)"></div>
+
+    <!-- منوی کناری (Sidebar) -->
+    <aside id="sidebar" class="fixed lg:sticky top-[61px] right-0 z-20 h-[calc(100vh-61px)] w-64 bg-white dark:bg-[#1e1f22] lg:bg-transparent lg:dark:bg-transparent border-l lg:border-l-0 border-slate-200 dark:border-slate-800 p-3 flex flex-col gap-1 transition-transform duration-200 translate-x-full lg:translate-x-0 overflow-y-auto shrink-0">
+      <button data-filter="all" class="sidebar-item flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-medium transition bg-amber-100/80 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300">
+        <i data-lucide="lightbulb" class="w-5 h-5"></i>
+        <span>همه یادداشت‌ها</span>
+      </button>
+
+      <button data-filter="locked" class="sidebar-item flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-medium transition hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i data-lucide="lock" class="w-5 h-5"></i>
+        <span>یادداشت‌های قفل‌شده</span>
+      </button>
+
+      <div class="my-2 border-t border-slate-200 dark:border-slate-800"></div>
+
+      <div class="flex items-center justify-between px-4 py-1">
+        <span class="text-xs font-semibold text-slate-400">برچسب‌ها</span>
+        <button id="btnAddLabelSidebar" class="text-xs text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> جدید
+        </button>
+      </div>
+
+      <div id="sidebarLabelsContainer" class="flex flex-col gap-1"></div>
+
+      <div class="my-2 border-t border-slate-200 dark:border-slate-800"></div>
+
+      <button data-filter="trash" class="sidebar-item flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-medium transition hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+        <i data-lucide="trash-2" class="w-5 h-5"></i>
+        <span>سطل زباله</span>
+      </button>
+
+      <div class="mt-auto pt-4 px-3">
+        <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/70 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          <div class="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 mb-1">
+            <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-amber-500"></i>
+            وضعیت ذخیره‌سازی
+          </div>
+          تمامی اطلاعات به صورت محلی در مرورگر ذخیره می‌شوند. برای همگام‌سازی با گوگل درایو از دکمه پشتیبان‌گیری استفاده کنید.
+        </div>
+      </div>
+    </aside>
+
+    <!-- ناحیه اصلی محتوا -->
+    <main class="flex-1 p-4 sm:p-6 min-w-0">
+
+      <!-- نوار هشدار سطل زباله -->
+      <div id="trashBanner" class="hidden max-w-3xl mx-auto mb-6 p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex flex-wrap items-center justify-between gap-3 text-sm text-rose-700 dark:text-rose-300">
+        <div class="flex items-center gap-2">
+          <i data-lucide="info" class="w-5 h-5 shrink-0"></i>
+          <span>یادداشت‌های موجود در سطل زباله را می‌توانید بازیابی یا برای همیشه حذف کنید.</span>
+        </div>
+        <button id="btnEmptyTrash" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs transition">
+          خالی کردن سطل زباله
+        </button>
+      </div>
+
+      <!-- کادر ساخت یادداشت جدید (مشابه Google Keep) -->
+      <div id="noteComposerWrapper" class="max-w-2xl mx-auto mb-8">
+        <div id="noteComposer" class="note-bg-default border rounded-2xl shadow-sm hover:shadow-md transition-all overflow-hidden">
+
+          <!-- حالت جمع‌شده -->
+          <div id="composerCollapsed" class="flex items-center justify-between px-4 py-3 cursor-text gap-3">
+            <span class="text-slate-500 dark:text-slate-400 text-sm sm:text-base flex-1 select-none">یک یادداشت بنویسید...</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="app.expandComposer('checklist')" class="p-2 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-700/70 text-slate-600 dark:text-slate-300" title="لیست کارها (چک‌لیست)">
+                <i data-lucide="check-square" class="w-5 h-5"></i>
+              </button>
+              <button type="button" onclick="app.expandComposer('text', true)" class="p-2 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-700/70 text-slate-600 dark:text-slate-300" title="یادداشت قفل‌شده">
+                <i data-lucide="lock" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- حالت بازشده -->
+          <div id="composerExpanded" class="hidden flex-col">
+            <!-- عنوان + پین -->
+            <div class="flex items-center gap-2 px-4 pt-3">
+              <input id="newNoteTitle" type="text" placeholder="عنوان"
+                class="w-full bg-transparent text-base font-bold placeholder-slate-400 focus:outline-none" />
+              <button id="btnNewNotePin" type="button" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-slate-500" title="سنجاق کردن یادداشت">
+                <i data-lucide="pin" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <!-- متن یادداشت -->
+            <div id="newNoteTextAreaWrap" class="px-4 py-2">
+              <textarea id="newNoteContent" rows="3" placeholder="متن یادداشت..."
+                class="w-full bg-transparent text-sm leading-relaxed placeholder-slate-400 focus:outline-none resize-none"></textarea>
+            </div>
+
+            <!-- چک‌لیست جدید -->
+            <div id="newNoteChecklistWrap" class="hidden px-4 py-2 flex flex-col gap-2">
+              <div id="newChecklistItems" class="flex flex-col gap-1.5"></div>
+              <div class="flex items-center gap-2 border-t border-black/5 dark:border-white/10 pt-2">
+                <i data-lucide="plus" class="w-4 h-4 text-slate-400"></i>
+                <input id="newChecklistInput" type="text" placeholder="مورد جدید لیست... (Enter)"
+                  class="flex-1 bg-transparent text-sm focus:outline-none placeholder-slate-400" />
+              </div>
+            </div>
+
+            <!-- برچسب‌های انتخاب‌شده -->
+            <div id="newNoteLabelsPreview" class="px-4 pb-2 flex flex-wrap gap-1.5"></div>
+
+            <!-- نوار ابزار پایین سازنده -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-t border-black/5 dark:border-white/10">
+              <div class="flex items-center gap-1 flex-wrap">
+                <button id="btnNewNoteMode" type="button" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300" title="تغییر به چک‌لیست/متن">
+                  <i data-lucide="check-square" class="w-4 h-4"></i>
+                </button>
+                <button id="btnNewNoteColor" type="button" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300" title="رنگ پس‌زمینه">
+                  <i data-lucide="palette" class="w-4 h-4"></i>
+                </button>
+                <button id="btnNewNoteLabel" type="button" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300" title="افزودن برچسب">
+                  <i data-lucide="tag" class="w-4 h-4"></i>
+                </button>
+                <button id="btnNewNoteLock" type="button" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300" title="قفل کردن یادداشت">
+                  <i data-lucide="unlock" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btnCancelComposer" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-medium hover:bg-black/5 dark:hover:bg-white/10 transition">
+                  انصراف
+                </button>
+                <button id="btnSaveNewNote" type="button" class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold text-xs shadow-sm transition">
+                  ذخیره
+                </button>
+              </div>
+            </div>
+
+            <!-- پالت رنگ سازنده -->
+            <div id="composerColorPalette" class="hidden px-4 pb-3 flex items-center gap-2 flex-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- عنوان فیلتر فعلی -->
+      <div id="currentFilterHeader" class="max-w-6xl mx-auto mb-4 hidden items-center justify-between">
+        <h2 id="currentFilterTitle" class="text-sm font-bold text-slate-500 dark:text-slate-400 flex items-center gap-2"></h2>
+      </div>
+
+      <!-- بخش یادداشت‌های سنجاق‌شده -->
+      <section id="pinnedSection" class="max-w-6xl mx-auto mb-8 hidden">
+        <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-3 px-1 flex items-center gap-1.5">
+          <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+          سنجاق‌شده
+        </h3>
+        <div id="pinnedContainer" class="masonry-grid"></div>
+      </section>
+
+      <!-- بخش سایر یادداشت‌ها -->
+      <section id="othersSection" class="max-w-6xl mx-auto">
+        <h3 id="othersTitle" class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-3 px-1 hidden">
+          سایر یادداشت‌ها
+        </h3>
+        <div id="othersContainer" class="masonry-grid"></div>
+      </section>
+
+      <!-- حالت خالی بودن لیست -->
+      <div id="emptyState" class="hidden max-w-md mx-auto text-center py-20 px-4">
+        <div class="w-20 h-20 rounded-3xl bg-slate-200/70 dark:bg-slate-800/70 flex items-center justify-center mx-auto mb-4 text-slate-400">
+          <i data-lucide="notebook-pen" class="w-10 h-10"></i>
+        </div>
+        <p id="emptyStateText" class="text-slate-500 dark:text-slate-400 text-sm font-medium">هنوز یادداشتی اینجا نیست.</p>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ==================== مودال‌ها (Modals) ==================== -->
+
+  <!-- ۱. مودال ویرایش یادداشت -->
+  <div id="editModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div id="editModalCard" class="note-bg-default w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="flex items-center gap-2 px-5 pt-4">
+        <input id="editNoteTitle" type="text" placeholder="عنوان"
+          class="w-full bg-transparent text-lg font-bold focus:outline-none" />
+        <button id="btnEditNotePin" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10" title="سنجاق">
+          <i data-lucide="pin" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-5 py-3">
+        <textarea id="editNoteContent" rows="6" placeholder="متن یادداشت..."
+          class="w-full bg-transparent text-sm leading-relaxed focus:outline-none resize-none"></textarea>
+
+        <div id="editChecklistWrap" class="hidden flex flex-col gap-2">
+          <div id="editChecklistItems" class="flex flex-col gap-1.5"></div>
+          <div class="flex items-center gap-2 border-t border-black/10 dark:border-white/10 pt-2">
+            <i data-lucide="plus" class="w-4 h-4 text-slate-400"></i>
+            <input id="editChecklistInput" type="text" placeholder="مورد جدید... (Enter)"
+              class="flex-1 bg-transparent text-sm focus:outline-none" />
+          </div>
+        </div>
+
+        <div id="editLabelsPreview" class="mt-3 flex flex-wrap gap-1.5"></div>
+        <div id="editColorPalette" class="hidden mt-3 flex items-center gap-2 flex-wrap"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-t border-black/5 dark:border-white/10">
+        <div class="flex items-center gap-1">
+          <button id="btnEditMode" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10" title="تغییر به چک‌لیست/متن">
+            <i data-lucide="check-square" class="w-4 h-4"></i>
+          </button>
+          <button id="btnEditColor" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10" title="تغییر رنگ">
+            <i data-lucide="palette" class="w-4 h-4"></i>
+          </button>
+          <button id="btnEditLabel" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10" title="برچسب‌ها">
+            <i data-lucide="tag" class="w-4 h-4"></i>
+          </button>
+          <button id="btnEditLock" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10" title="قفل/باز کردن قفل">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </button>
+          <button id="btnEditDelete" class="p-2 rounded-full hover:bg-rose-500/10 text-rose-500" title="حذف">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <button id="btnCloseEditModal" class="px-5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold text-sm transition">
+          ذخیره و بستن
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ۲. مودال تنظیمات امنیت (پسورد اصلی و اثر انگشت WebAuthn) -->
+  <div id="securityModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#202124] w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+        <div class="flex items-center gap-2 font-bold">
+          <i data-lucide="shield-check" class="w-5 h-5 text-amber-500"></i>
+          <span>تنظیمات امنیت و قفل بیومتریک</span>
+        </div>
+        <button onclick="app.closeModal('securityModal')" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 flex flex-col gap-5">
+        <!-- وضعیت رمز عبور اصلی -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-semibold">رمز عبور اصلی (Master Password)</span>
+            <span id="passwordStatusBadge" class="text-xs px-2 py-0.5 rounded-full font-medium"></span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">رمز عبور شما به صورت هش‌شده (SHA-256) ذخیره می‌شود و هرگز به صورت متن ساده نگهداری نمی‌شود.</p>
+          <div class="flex flex-col gap-2">
+            <input id="secCurrentPassword" type="password" placeholder="رمز عبور فعلی (برای تغییر رمز)"
+              class="hidden w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-400" />
+            <input id="secNewPassword" type="password" placeholder="رمز عبور اصلی جدید (حداقل ۴ کاراکتر)"
+              class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-400" />
+            <button id="btnSaveMasterPassword" class="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold text-sm transition">
+              ذخیره رمز عبور اصلی
+            </button>
+          </div>
+        </div>
+
+        <!-- وضعیت اثر انگشت / تشخیص چهره (WebAuthn) -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-semibold flex items-center gap-1.5">
+              <i data-lucide="fingerprint" class="w-4 h-4 text-emerald-500"></i>
+              اثر انگشت / تشخیص چهره
+            </span>
+            <span id="biometricStatusBadge" class="text-xs px-2 py-0.5 rounded-full font-medium"></span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            با استفاده از استاندارد WebAuthn مرورگر می‌توانید یادداشت‌های قفل‌شده را سریعاً با اثر انگشت یا Face ID باز کنید.
+          </p>
+          <div class="flex gap-2">
+            <button id="btnEnableBiometric" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm transition">
+              فعال‌سازی بیومتریک
+            </button>
+            <button id="btnDisableBiometric" class="hidden px-3 py-2 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300 font-semibold text-sm transition">
+              غیرفعال
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ۳. مودال باز کردن قفل یادداشت -->
+  <div id="unlockModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#202124] w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-5 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="lock" class="w-7 h-7"></i>
+      </div>
+      <h3 class="font-bold text-lg mb-1">یادداشت قفل‌شده</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">برای مشاهده محتوای این یادداشت، هویت خود را تایید کنید.</p>
+
+      <button id="btnUnlockWithBiometric" class="hidden w-full mb-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
+        <i data-lucide="fingerprint" class="w-5 h-5"></i>
+        باز کردن با اثر انگشت / چهره
+      </button>
+
+      <input id="unlockPasswordInput" type="password" placeholder="رمز عبور اصلی را وارد کنید..."
+        class="w-full mb-3 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-center focus:outline-none focus:border-amber-400" />
+
+      <div class="flex gap-2">
+        <button onclick="app.closeModal('unlockModal')" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          انصراف
+        </button>
+        <button id="btnUnlockWithPassword" class="flex-1 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold text-sm transition">
+          تایید رمز
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ۴. مودال پشتیبان‌گیری و بازیابی (Google Drive / OneDrive) -->
+  <div id="backupModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#202124] w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+        <div class="flex items-center gap-2 font-bold">
+          <i data-lucide="cloud-upload" class="w-5 h-5 text-blue-500"></i>
+          <span>پشتیبان‌گیری و همگام‌سازی ابری</span>
+        </div>
+        <button onclick="app.closeModal('backupModal')" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 flex flex-col gap-5">
+        <!-- بخش خروجی گرفتن (Export) -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <h4 class="text-sm font-bold mb-1">خروجی گرفتن (Export JSON)</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">فایل پشتیبان را دانلود کرده و در گوگل درایو یا وان‌درایو آپلود کنید.</p>
+          <input id="exportEncryptPassword" type="password" placeholder="رمز رمزنگاری AES-GCM (اختیاری)"
+            class="w-full mb-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-400" />
+          <div class="flex gap-2">
+            <button id="btnExportPlain" class="flex-1 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-xs font-semibold transition">
+              فایل ساده JSON
+            </button>
+            <button id="btnExportEncrypted" class="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+              فایل رمزنگاری‌شده
+            </button>
+          </div>
+        </div>
+
+        <!-- بخش بازیابی (Import) -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <h4 class="text-sm font-bold mb-1">بازیابی اطلاعات (Import JSON)</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">فایل پشتیبان ساده یا رمزنگاری‌شده را انتخاب کنید.</p>
+          <div class="flex items-center gap-3 mb-3 text-xs">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="importMode" value="merge" checked class="accent-amber-500" />
+              ادغام با فعلی‌ها
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="importMode" value="replace" class="accent-amber-500" />
+              جایگزینی کامل
+            </label>
+          </div>
+          <input id="importDecryptPassword" type="password" placeholder="رمز فایل (در صورت رمزنگاری بودن)"
+            class="w-full mb-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-400" />
+          <input id="importFileInput" type="file" accept=".json" class="hidden" />
+          <button onclick="document.getElementById('importFileInput').click()" class="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold text-xs transition flex items-center justify-center gap-1.5">
+            <i data-lucide="folder-open" class="w-4 h-4"></i>
+            انتخاب فایل پشتیبان
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ۵. مودال انتخاب/مدیریت برچسب‌ها -->
+  <div id="labelPickerModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#202124] w-full max-w-xs rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-sm">انتخاب برچسب</h3>
+        <button onclick="app.closeModal('labelPickerModal')" class="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="flex gap-1.5 mb-3">
+        <input id="newLabelInputModal" type="text" placeholder="نام برچسب جدید..."
+          class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-amber-400" />
+        <button id="btnCreateLabelModal" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold text-xs">
+          افزودن
+        </button>
+      </div>
+      <div id="labelPickerList" class="flex flex-col gap-1 max-h-52 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- کانتینر اعلان‌های Toast -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==================== توابع رمزنگاری و امنیت (Web Crypto API) ====================
+    const CryptoUtil = {
+      async sha256(text) {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(text);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      },
+
+      async deriveKey(password, salt) {
+        const enc = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey(
+          'raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']
+        );
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt', 'decrypt']
+        );
+      },
+
+      async encryptJSON(obj, password) {
+        const enc = new TextEncoder();
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await this.deriveKey(password, salt);
+        const encoded = enc.encode(JSON.stringify(obj));
+        const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+
+        return {
+          encrypted: true,
+          algo: 'AES-GCM',
+          salt: btoa(String.fromCharCode(...salt)),
+          iv: btoa(String.fromCharCode(...iv)),
+          data: btoa(String.fromCharCode(...new Uint8Array(ciphertext)))
+        };
+      },
+
+      async decryptJSON(payload, password) {
+        const salt = Uint8Array.from(atob(payload.salt), c => c.charCodeAt(0));
+        const iv = Uint8Array.from(atob(payload.iv), c => c.charCodeAt(0));
+        const data = Uint8Array.from(atob(payload.data), c => c.charCodeAt(0));
+        const key = await this.deriveKey(password, salt);
+        const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+        const dec = new TextDecoder();
+        return JSON.parse(dec.decode(decrypted));
+      }
+    };
+
+    // ==================== پالت رنگی کارت‌ها ====================
+    const NOTE_COLORS = [
+      { id: 'default', label: 'پیش‌فرض', dot: 'bg-white border-slate-300 dark:bg-slate-800 dark:border-slate-600' },
+      { id: 'coral', label: 'مرجانی', dot: 'bg-[#faafa8] dark:bg-[#77172e]' },
+      { id: 'peach', label: 'هلویی', dot: 'bg-[#f39f76] dark:bg-[#692b17]' },
+      { id: 'sand', label: 'شنی', dot: 'bg-[#fff8b8] dark:bg-[#7c4a03]' },
+      { id: 'mint', label: 'نعنایی', dot: 'bg-[#e2f6d3] dark:bg-[#264d3b]' },
+      { id: 'sage', label: 'سبزآبی', dot: 'bg-[#b4ddd3] dark:bg-[#0c625d]' },
+      { id: 'fog', label: 'آبی مه‌آلود', dot: 'bg-[#d4e4ed] dark:bg-[#256377]' },
+      { id: 'dusk', label: 'یاسی', dot: 'bg-[#d3bfdb] dark:bg-[#472e5b]' },
+      { id: 'blossom', label: 'صورتی', dot: 'bg-[#f6e2dd] dark:bg-[#6c394f]' },
+    ];
+
+    // ==================== اپلیکیشن اصلی ====================
+    const app = {
+      STORAGE_KEY: 'safe_keep_data_v1',
+      state: {
+        notes: [],
+        labels: ['شخصی', 'کاری', 'ایده‌ها'],
+        settings: {
+          theme: 'light',
+          layout: 'grid', // grid | list
+          passwordHash: null,
+          biometricCredId: null
+        },
+        filter: 'all', // all | locked | trash | label:<name>
+        searchQuery: '',
+        unlockedNoteIds: new Set(),
+      },
+
+      // وضعیت موقت سازنده یادداشت جدید
+      composer: {
+        type: 'text',
+        color: 'default',
+        pinned: false,
+        locked: false,
+        labels: [],
+        checklist: []
+      },
+
+      editingNoteId: null,
+      labelPickerTarget: 'composer', // composer | edit
+      pendingUnlockAction: null,
+
+      init() {
+        this.loadData();
+        this.applyTheme();
+        this.applyLayout();
+        this.bindEvents();
+        this.renderColorPalette('composerColorPalette', (c) => {
+          this.composer.color = c;
+          this.updateComposerBg();
+        });
+        this.renderAll();
+      },
+
+      loadData() {
+        try {
+          const raw = localStorage.getItem(this.STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            this.state.notes = parsed.notes || [];
+            this.state.labels = parsed.labels || ['شخصی', 'کاری', 'ایده‌ها'];
+            this.state.settings = { ...this.state.settings, ...(parsed.settings || {}) };
+          } else {
+            // داده‌های نمونه برای اولین اجرا
+            this.state.notes = [
+              {
+                id: 'demo-1',
+                title: 'به کیپ امن خوش آمدید 👋',
+                type: 'text',
+                content: 'این اپلیکیشن مشابه Google Keep است با این تفاوت که می‌توانید یادداشت‌های حساس را با رمز عبور یا اثر انگشت قفل کنید و از اطلاعات خود خروجی رمزنگاری‌شده برای گوگل درایو بگیرید.',
+                checklist: [],
+                color: 'sand',
+                pinned: true,
+                locked: false,
+                trashed: false,
+                labels: ['شخصی'],
+                updatedAt: Date.now()
+              },
+              {
+                id: 'demo-2',
+                title: 'چک‌لیست خرید هفتگی',
+                type: 'checklist',
+                content: '',
+                checklist: [
+                  { id: 'c1', text: 'نان و شیر', done: true },
+                  { id: 'c2', text: 'قهوه اسپرسو', done: false },
+                  { id: 'c3', text: 'میوه فصل', done: false }
+                ],
+                color: 'mint',
+                pinned: false,
+                locked: false,
+                trashed: false,
+                labels: ['شخصی'],
+                updatedAt: Date.now() - 10000
+              },
+              {
+                id: 'demo-3',
+                title: 'رمزهای بانکی و حساب‌ها',
+                type: 'text',
+                content: 'این یک یادداشت نمونه قفل‌شده است! برای مشاهده آن ابتدا از بخش تنظیمات امنیت، رمز عبور اصلی یا اثر انگشت را فعال کنید.',
+                checklist: [],
+                color: 'fog',
+                pinned: false,
+                locked: true,
+                trashed: false,
+                labels: ['کاری'],
+                updatedAt: Date.now() - 20000
+              }
+            ];
+            this.saveData();
+          }
+        } catch (e) {
+          console.error('Error loading data:', e);
+        }
+      },
+
+      saveData() {
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
+          notes: this.state.notes,
+          labels: this.state.labels,
+          settings: this.state.settings
+        }));
+      },
+
+      toast(msg, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white',
+          warning: 'bg-amber-500 text-slate-900'
+        };
+        el.className = `toast-enter px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow-lg pointer-events-auto ${colors[type] || colors.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 250);
+        }, 2800);
+      },
+
+      // ==================== مدیریت رویدادها ====================
+      bindEvents() {
+        // سایدبار
+        document.getElementById('btnToggleSidebar').addEventListener('click', () => this.toggleSidebar());
+        document.querySelectorAll('.sidebar-item').forEach(btn => {
+          btn.addEventListener('click', () => this.setFilter(btn.dataset.filter));
+        });
+        document.getElementById('btnAddLabelSidebar').addEventListener('click', () => {
+          this.labelPickerTarget = 'sidebar';
+          this.openLabelPicker();
+        });
+
+        // جستجو
+        const searchInput = document.getElementById('searchInput');
+        const btnClearSearch = document.getElementById('btnClearSearch');
+        searchInput.addEventListener('input', (e) => {
+          this.state.searchQuery = e.target.value.trim();
+          btnClearSearch.classList.toggle('hidden', !this.state.searchQuery);
+          this.renderNotes();
+        });
+        btnClearSearch.addEventListener('click', () => {
+          searchInput.value = '';
+          this.state.searchQuery = '';
+          btnClearSearch.classList.add('hidden');
+          this.renderNotes();
+        });
+
+        // نوار بالا
+        document.getElementById('btnToggleTheme').addEventListener('click', () => this.toggleTheme());
+        document.getElementById('btnToggleLayout').addEventListener('click', () => this.toggleLayout());
+        document.getElementById('btnLockAll').addEventListener('click', () => this.lockAllNotes());
+        document.getElementById('btnOpenBackup').addEventListener('click', () => this.openModal('backupModal'));
+        document.getElementById('btnOpenSecurity').addEventListener('click', () => this.openSecurityModal());
+
+        // سازنده یادداشت
+        document.getElementById('composerCollapsed').addEventListener('click', () => this.expandComposer('text'));
+        document.getElementById('btnCancelComposer').addEventListener('click', () => this.resetComposer());
+        document.getElementById('btnSaveNewNote').addEventListener('click', () => this.saveNewNote());
+        document.getElementById('btnNewNotePin').addEventListener('click', () => {
+          this.composer.pinned = !this.composer.pinned;
+          this.updateComposerIcons();
+        });
+        document.getElementById('btnNewNoteLock').addEventListener('click', () => {
+          if (!this.state.settings.passwordHash) {
+            this.toast('ابتدا رمز عبور اصلی را در تنظیمات امنیت تعریف کنید.', 'warning');
+            this.openSecurityModal();
+            return;
+          }
+          this.composer.locked = !this.composer.locked;
+          this.updateComposerIcons();
+        });
+        document.getElementById('btnNewNoteMode').addEventListener('click', () => {
+          this.composer.type = this.composer.type === 'text' ? 'checklist' : 'text';
+          this.updateComposerMode();
+        });
+        document.getElementById('btnNewNoteColor').addEventListener('click', () => {
+          document.getElementById('composerColorPalette').classList.toggle('hidden');
+        });
+        document.getElementById('btnNewNoteLabel').addEventListener('click', () => {
+          this.labelPickerTarget = 'composer';
+          this.openLabelPicker();
+        });
+        document.getElementById('newChecklistInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && e.target.value.trim()) {
+            this.composer.checklist.push({ id: 'c' + Date.now(), text: e.target.value.trim(), done: false });
+            e.target.value = '';
+            this.renderComposerChecklist();
+          }
+        });
+
+        // سطل زباله
+        document.getElementById('btnEmptyTrash').addEventListener('click', () => this.emptyTrash());
+
+        // مودال ویرایش
+        document.getElementById('btnCloseEditModal').addEventListener('click', () => this.saveAndCloseEditModal());
+        document.getElementById('btnEditNotePin').addEventListener('click', () => {
+          const n = this.getEditingNote();
+          if (n) { n.pinned = !n.pinned; this.syncEditModalUI(n); }
+        });
+        document.getElementById('btnEditColor').addEventListener('click', () => {
+          document.getElementById('editColorPalette').classList.toggle('hidden');
+        });
+        document.getElementById('btnEditMode').addEventListener('click', () => {
+          const n = this.getEditingNote();
+          if (!n) return;
+          if (n.type === 'text') {
+            n.type = 'checklist';
+            if (n.content.trim()) {
+              n.checklist = n.content.split('\n').filter(Boolean).map((line, i) => ({ id: 'ec' + Date.now() + i, text: line, done: false }));
+              n.content = '';
+            }
+          } else {
+            n.type = 'text';
+            if (n.checklist.length) {
+              n.content = n.checklist.map(item => item.text).join('\n');
+              n.checklist = [];
+            }
+          }
+          this.syncEditModalUI(n);
+        });
+        document.getElementById('btnEditLabel').addEventListener('click', () => {
+          this.labelPickerTarget = 'edit';
+          this.openLabelPicker();
+        });
+        document.getElementById('btnEditLock').addEventListener('click', () => {
+          const n = this.getEditingNote();
+          if (!n) return;
+          if (!this.state.settings.passwordHash && !n.locked) {
+            this.toast('ابتدا رمز عبور اصلی را در تنظیمات امنیت تعریف کنید.', 'warning');
+            this.openSecurityModal();
+            return;
+          }
+          n.locked = !n.locked;
+          if (!n.locked) this.state.unlockedNoteIds.delete(n.id);
+          else this.state.unlockedNoteIds.add(n.id);
+          this.syncEditModalUI(n);
+        });
+        document.getElementById('btnEditDelete').addEventListener('click', () => {
+          if (this.editingNoteId) {
+            this.moveToTrash(this.editingNoteId);
+            this.closeModal('editModal');
+          }
+        });
+        document.getElementById('editChecklistInput').addEventListener('keydown', (e) => {
+          const n = this.getEditingNote();
+          if (n && e.key === 'Enter' && e.target.value.trim()) {
+            n.checklist.push({ id: 'ec' + Date.now(), text: e.target.value.trim(), done: false });
+            e.target.value = '';
+            this.renderEditChecklist(n);
+          }
+        });
+
+        // امنیت و WebAuthn
+        document.getElementById('btnSaveMasterPassword').addEventListener('click', () => this.saveMasterPassword());
+        document.getElementById('btnEnableBiometric').addEventListener('click', () => this.enableBiometric());
+        document.getElementById('btnDisableBiometric').addEventListener('click', () => this.disableBiometric());
+        document.getElementById('btnUnlockWithPassword').addEventListener('click', () => this.verifyPasswordUnlock());
+        document.getElementById('unlockPasswordInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') this.verifyPasswordUnlock();
+        });
+        document.getElementById('btnUnlockWithBiometric').addEventListener('click', () => this.verifyBiometricUnlock());
+
+        // پشتیبان‌گیری و بازیابی
+        document.getElementById('btnExportPlain').addEventListener('click', () => this.exportData(false));
+        document.getElementById('btnExportEncrypted').addEventListener('click', () => this.exportData(true));
+        document.getElementById('importFileInput').addEventListener('change', (e) => this.importData(e));
+
+        // مدیریت برچسب
+        document.getElementById('btnCreateLabelModal').addEventListener('click', () => this.createNewLabel());
+        document.getElementById('newLabelInputModal').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') this.createNewLabel();
+        });
+      },
+
+      // ==================== تم و چیدمان ====================
+      toggleTheme() {
+        this.state.settings.theme = this.state.settings.theme === 'light' ? 'dark' : 'light';
+        this.applyTheme();
+        this.saveData();
+      },
+
+      applyTheme() {
+        const isDark = this.state.settings.theme === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        document.getElementById('themeIcon').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        lucide.createIcons();
+      },
+
+      toggleLayout() {
+        this.state.settings.layout = this.state.settings.layout === 'grid' ? 'list' : 'grid';
+        this.applyLayout();
+        this.saveData();
+      },
+
+      applyLayout() {
+        const isList = this.state.settings.layout === 'list';
+        document.getElementById('layoutIcon').setAttribute('data-lucide', isList ? 'layout-grid' : 'list');
+        const cls = isList ? 'flex flex-col gap-3 max-w-2xl mx-auto' : 'masonry-grid';
+        document.getElementById('pinnedContainer').className = cls;
+        document.getElementById('othersContainer').className = cls;
+        lucide.createIcons();
+      },
+
+      toggleSidebar(force) {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const shouldOpen = force !== undefined ? force : sidebar.classList.contains('translate-x-full');
+        sidebar.classList.toggle('translate-x-full', !shouldOpen);
+        overlay.classList.toggle('hidden', !shouldOpen);
+      },
+
+      // ==================== فیلتر و رندر ====================
+      setFilter(filter) {
+        this.state.filter = filter;
+        this.toggleSidebar(false);
+        this.renderAll();
+      },
+
+      renderAll() {
+        this.renderSidebar();
+        this.renderNotes();
+        this.updateLockAllButton();
+        lucide.createIcons();
+      },
+
+      renderSidebar() {
+        document.querySelectorAll('.sidebar-item').forEach(btn => {
+          const active = btn.dataset.filter === this.state.filter;
+          btn.className = `sidebar-item flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-medium transition ${
+            active
+              ? 'bg-amber-100/80 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'
+              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+          }`;
+        });
+
+        const container = document.getElementById('sidebarLabelsContainer');
+        container.innerHTML = '';
+        this.state.labels.forEach(lbl => {
+          const active = this.state.filter === `label:${lbl}`;
+          const btn = document.createElement('button');
+          btn.className = `flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl text-sm transition ${
+            active
+              ? 'bg-amber-100/80 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-medium'
+              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
+          }`;
+          btn.innerHTML = `
+            <span class="flex items-center gap-3 truncate"><i data-lucide="tag" class="w-4 h-4 shrink-0"></i>${lbl}</span>
+          `;
+          btn.onclick = () => this.setFilter(`label:${lbl}`);
+          container.appendChild(btn);
+        });
+
+        // نمایش/مخفی کردن بخش سازنده و بنر سطل زباله
+        const isTrash = this.state.filter === 'trash';
+        document.getElementById('trashBanner').classList.toggle('hidden', !isTrash);
+        document.getElementById('noteComposerWrapper').classList.toggle('hidden', isTrash);
+      },
+
+      renderNotes() {
+        const q = this.state.searchQuery.toLowerCase();
+        const filtered = this.state.notes.filter(note => {
+          if (this.state.filter === 'trash') {
+            if (!note.trashed) return false;
+          } else {
+            if (note.trashed) return false;
+            if (this.state.filter === 'locked' && !note.locked) return false;
+            if (this.state.filter.startsWith('label:')) {
+              const target = this.state.filter.replace('label:', '');
+              if (!note.labels.includes(target)) return false;
+            }
+          }
+
+          if (q) {
+            const isLockedHidden = note.locked && !this.state.unlockedNoteIds.has(note.id);
+            const inTitle = note.title.toLowerCase().includes(q);
+            const inLabels = note.labels.some(l => l.toLowerCase().includes(q));
+            const inContent = !isLockedHidden && (
+              note.content.toLowerCase().includes(q) ||
+              note.checklist.some(c => c.text.toLowerCase().includes(q))
+            );
+            return inTitle || inLabels || inContent;
+          }
+          return true;
+        });
+
+        const pinned = filtered.filter(n => n.pinned && this.state.filter !== 'trash');
+        const others = filtered.filter(n => !n.pinned || this.state.filter === 'trash');
+
+        const pinnedContainer = document.getElementById('pinnedContainer');
+        const othersContainer = document.getElementById('othersContainer');
+        pinnedContainer.innerHTML = '';
+        othersContainer.innerHTML = '';
+
+        pinned.forEach(n => pinnedContainer.appendChild(this.createNoteCard(n)));
+        others.forEach(n => othersContainer.appendChild(this.createNoteCard(n)));
+
+        document.getElementById('pinnedSection').classList.toggle('hidden', pinned.length === 0);
+        document.getElementById('othersTitle').classList.toggle('hidden', pinned.length === 0 || others.length === 0);
+        document.getElementById('emptyState').classList.toggle('hidden', filtered.length > 0);
+
+        lucide.createIcons();
+      },
+
+      createNoteCard(note) {
+        const isLockedHidden = note.locked && !this.state.unlockedNoteIds.has(note.id);
+        const card = document.createElement('div');
+        card.className = `masonry-item note-bg-${note.color || 'default'} border rounded-2xl p-4 shadow-xs hover:shadow-md transition-all group relative flex flex-col gap-2.5 cursor-pointer`;
+
+        // کلیک روی کارت برای ویرایش یا باز کردن قفل
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button') || e.target.closest('input[type="checkbox"]')) return;
+          if (note.trashed) return;
+          if (isLockedHidden) {
+            this.requestUnlock(note.id, () => this.openEditModal(note.id));
+          } else {
+            this.openEditModal(note.id);
+          }
+        });
+
+        // هدر کارت
+        let html = `
+          <div class="flex items-start justify-between gap-2">
+            <h4 class="font-bold text-sm leading-snug break-words flex-1">${note.title || (isLockedHidden ? 'یادداشت قفل‌شده' : '')}</h4>
+            ${!note.trashed ? `
+              <button onclick="app.togglePin('${note.id}')" class="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition ${note.pinned ? 'text-amber-600 dark:text-amber-400' : 'opacity-60 group-hover:opacity-100'}" title="سنجاق">
+                <i data-lucide="pin" class="w-4 h-4 ${note.pinned ? 'fill-current' : ''}"></i>
+              </button>
+            ` : ''}
+          </div>
+        `;
+
+        // محتوای کارت
+        if (isLockedHidden) {
+          html += `
+            <div class="py-6 px-3 rounded-xl bg-black/5 dark:bg-white/5 flex flex-col items-center justify-center gap-2 text-center select-none">
+              <i data-lucide="lock" class="w-6 h-6 text-amber-600 dark:text-amber-400"></i>
+              <span class="text-xs font-medium text-slate-600 dark:text-slate-300">محتوا مخفی است (کلیک برای باز کردن قفل)</span>
+            </div>
+          `;
+        } else if (note.type === 'checklist') {
+          html += `<div class="flex flex-col gap-1.5">`;
+          note.checklist.slice(0, 6).forEach(item => {
+            html += `
+              <label class="flex items-start gap-2 text-xs leading-relaxed cursor-pointer">
+                <input type="checkbox" ${item.done ? 'checked' : ''} onchange="app.toggleChecklistItem('${note.id}', '${item.id}')" class="mt-0.5 accent-amber-500 rounded" />
+                <span class="${item.done ? 'line-through opacity-50' : ''}">${item.text}</span>
+              </label>
+            `;
+          });
+          if (note.checklist.length > 6) {
+            html += `<span class="text-[11px] opacity-60">+ ${note.checklist.length - 6} مورد دیگر...</span>`;
+          }
+          html += `</div>`;
+        } else if (note.content) {
+          html += `<p class="text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words opacity-90 line-clamp-[10]">${note.content}</p>`;
+        }
+
+        // برچسب‌ها
+        if (note.labels && note.labels.length) {
+          html += `<div class="flex flex-wrap gap-1 mt-1">`;
+          note.labels.forEach(l => {
+            html += `<span class="text-[11px] px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 font-medium">${l}</span>`;
+          });
+          html += `</div>`;
+        }
+
+        // نوار دکمه‌های پایین کارت
+        html += `<div class="flex items-center justify-between pt-2 border-t border-black/5 dark:border-white/10 opacity-80 group-hover:opacity-100 transition">`;
+        if (note.trashed) {
+          html += `
+            <button onclick="app.restoreNote('${note.id}')" class="flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> بازیابی
+            </button>
+            <button onclick="app.deletePermanently('${note.id}')" class="flex items-center gap-1 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> حذف دائم
+            </button>
+          `;
+        } else {
+          html += `
+            <div class="flex items-center gap-1">
+              <button onclick="app.toggleNoteLock('${note.id}')" class="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 ${note.locked ? 'text-amber-600 dark:text-amber-400' : ''}" title="${note.locked ? 'مدیریت قفل' : 'قفل کردن'}">
+                <i data-lucide="${note.locked ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="app.cycleNoteColor('${note.id}')" class="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10" title="تغییر رنگ">
+                <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <button onclick="app.moveToTrash('${note.id}')" class="p-1.5 rounded-full hover:bg-rose-500/10 text-rose-500" title="انتقال به سطل زباله">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          `;
+        }
+        html += `</div>`;
+
+        card.innerHTML = html;
+        return card;
+      },
+
+      // ==================== سازنده یادداشت جدید ====================
+      expandComposer(mode = 'text', lock = false) {
+        this.composer.type = mode;
+        if (lock && this.state.settings.passwordHash) this.composer.locked = true;
+        document.getElementById('composerCollapsed').classList.add('hidden');
+        document.getElementById('composerExpanded').classList.remove('hidden');
+        document.getElementById('composerExpanded').classList.add('flex');
+        this.updateComposerMode();
+        this.updateComposerIcons();
+        this.renderComposerLabels();
+        document.getElementById('newNoteTitle').focus();
+      },
+
+      resetComposer() {
+        this.composer = { type: 'text', color: 'default', pinned: false, locked: false, labels: [], checklist: [] };
+        document.getElementById('newNoteTitle').value = '';
+        document.getElementById('newNoteContent').value = '';
+        document.getElementById('newChecklistInput').value = '';
+        document.getElementById('composerColorPalette').classList.add('hidden');
+        document.getElementById('composerExpanded').classList.add('hidden');
+        document.getElementById('composerExpanded').classList.remove('flex');
+        document.getElementById('composerCollapsed').classList.remove('hidden');
+        this.updateComposerBg();
+      },
+
+      updateComposerBg() {
+        const el = document.getElementById('noteComposer');
+        NOTE_COLORS.forEach(c => el.classList.remove(`note-bg-${c.id}`));
+        el.classList.add(`note-bg-${this.composer.color}`);
+      },
+
+      updateComposerMode() {
+        const isChecklist = this.composer.type === 'checklist';
+        document.getElementById('newNoteTextAreaWrap').classList.toggle('hidden', isChecklist);
+        document.getElementById('newNoteChecklistWrap').classList.toggle('hidden', !isChecklist);
+        if (isChecklist) this.renderComposerChecklist();
+      },
+
+      updateComposerIcons() {
+        const pinBtn = document.getElementById('btnNewNotePin');
+        pinBtn.classList.toggle('text-amber-600', this.composer.pinned);
+        const lockBtn = document.getElementById('btnNewNoteLock');
+        lockBtn.classList.toggle('text-amber-600', this.composer.locked);
+        lockBtn.innerHTML = `<i data-lucide="${this.composer.locked ? 'lock' : 'unlock'}" class="w-4 h-4"></i>`;
+        lucide.createIcons();
+      },
+
+      renderComposerChecklist() {
+        const container = document.getElementById('newChecklistItems');
+        container.innerHTML = '';
+        this.composer.checklist.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2 text-sm';
+          row.innerHTML = `
+            <input type="checkbox" ${item.done ? 'checked' : ''} class="accent-amber-500" />
+            <span class="flex-1 ${item.done ? 'line-through opacity-50' : ''}">${item.text}</span>
+            <button class="text-slate-400 hover:text-rose-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          `;
+          row.querySelector('input').onchange = (e) => { item.done = e.target.checked; this.renderComposerChecklist(); };
+          row.querySelector('button').onclick = () => { this.composer.checklist.splice(idx, 1); this.renderComposerChecklist(); };
+          container.appendChild(row);
+        });
+        lucide.createIcons();
+      },
+
+      renderComposerLabels() {
+        const wrap = document.getElementById('newNoteLabelsPreview');
+        wrap.innerHTML = '';
+        this.composer.labels.forEach(l => {
+          const chip = document.createElement('span');
+          chip.className = 'text-[11px] px-2 py-0.5 rounded-full bg-black/10 dark:bg-white/10 font-medium';
+          chip.textContent = l;
+          wrap.appendChild(chip);
+        });
+      },
+
+      saveNewNote() {
+        const title = document.getElementById('newNoteTitle').value.trim();
+        const content = document.getElementById('newNoteContent').value.trim();
+        if (!title && !content && this.composer.checklist.length === 0) {
+          this.resetComposer();
+          return;
+        }
+        const newNote = {
+          id: 'n-' + Date.now(),
+          title,
+          type: this.composer.type,
+          content: this.composer.type === 'text' ? content : '',
+          checklist: this.composer.type === 'checklist' ? [...this.composer.checklist] : [],
+          color: this.composer.color,
+          pinned: this.composer.pinned,
+          locked: this.composer.locked,
+          trashed: false,
+          labels: [...this.composer.labels],
+          updatedAt: Date.now()
+        };
+        this.state.notes.unshift(newNote);
+        this.saveData();
+        this.resetComposer();
+        this.renderAll();
+        this.toast('یادداشت جدید ذخیره شد.', 'success');
+      },
+
+      // ==================== عملیات کارت‌ها ====================
+      togglePin(id) {
+        const n = this.state.notes.find(x => x.id === id);
+        if (!n) return;
+        n.pinned = !n.pinned;
+        this.saveData();
+        this.renderNotes();
+      },
+
+      cycleNoteColor(id) {
+        const n = this.state.notes.find(x => x.id === id);
+        if (!n) return;
+        const idx = NOTE_COLORS.findIndex(c => c.id === (n.color || 'default'));
+        n.color = NOTE_COLORS[(idx + 1) % NOTE_COLORS.length].id;
+        this.saveData();
+        this.renderNotes();
+      },
+
+      toggleChecklistItem(noteId, itemId) {
+        const n = this.state.notes.find(x => x.id === noteId);
+        if (!n) return;
+        const item = n.checklist.find(c => c.id === itemId);
+        if (item) {
+          item.done = !item.done;
+          this.saveData();
+          this.renderNotes();
+        }
+      },
+
+      moveToTrash(id) {
+        const n = this.state.notes.find(x => x.id === id);
+        if (!n) return;
+        n.trashed = true;
+        n.pinned = false;
+        this.saveData();
+        this.renderAll();
+        this.toast('یادداشت به سطل زباله منتقل شد.');
+      },
+
+      restoreNote(id) {
+        const n = this.state.notes.find(x => x.id === id);
+        if (!n) return;
+        n.trashed = false;
+        this.saveData();
+        this.renderAll();
+        this.toast('یادداشت بازیابی شد.', 'success');
+      },
+
+      deletePermanently(id) {
+        this.state.notes = this.state.notes.filter(x => x.id !== id);
+        this.saveData();
+        this.renderAll();
+        this.toast('یادداشت برای همیشه حذف شد.', 'error');
+      },
+
+      emptyTrash() {
+        this.state.notes = this.state.notes.filter(x => !x.trashed);
+        this.saveData();
+        this.renderAll();
+        this.toast('سطل زباله خالی شد.');
+      },
+
+      // ==================== ویرایش مودال ====================
+      getEditingNote() {
+        return this.state.notes.find(x => x.id === this.editingNoteId);
+      },
+
+      openEditModal(id) {
+        this.editingNoteId = id;
+        const n = this.getEditingNote();
+        if (!n) return;
+        this.renderColorPalette('editColorPalette', (c) => {
+          n.color = c;
+          this.syncEditModalUI(n);
+        });
+        document.getElementById('editColorPalette').classList.add('hidden');
+        this.syncEditModalUI(n);
+        this.openModal('editModal');
+      },
+
+      syncEditModalUI(n) {
+        const card = document.getElementById('editModalCard');
+        NOTE_COLORS.forEach(c => card.classList.remove(`note-bg-${c.id}`));
+        card.classList.add(`note-bg-${n.color || 'default'}`);
+
+        document.getElementById('editNoteTitle').value = n.title;
+        document.getElementById('editNoteContent').value = n.content;
+
+        const isChecklist = n.type === 'checklist';
+        document.getElementById('editNoteContent').classList.toggle('hidden', isChecklist);
+        document.getElementById('editChecklistWrap').classList.toggle('hidden', !isChecklist);
+        if (isChecklist) this.renderEditChecklist(n);
+
+        document.getElementById('btnEditNotePin').classList.toggle('text-amber-600', n.pinned);
+        document.getElementById('btnEditLock').innerHTML = `<i data-lucide="${n.locked ? 'lock' : 'unlock'}" class="w-4 h-4 ${n.locked ? 'text-amber-600' : ''}"></i>`;
+
+        const lWrap = document.getElementById('editLabelsPreview');
+        lWrap.innerHTML = '';
+        n.labels.forEach(l => {
+          const s = document.createElement('span');
+          s.className = 'text-[11px] px-2 py-0.5 rounded-full bg-black/10 dark:bg-white/10 font-medium';
+          s.textContent = l;
+          lWrap.appendChild(s);
+        });
+        lucide.createIcons();
+      },
+
+      renderEditChecklist(n) {
+        const container = document.getElementById('editChecklistItems');
+        container.innerHTML = '';
+        n.checklist.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2 text-sm';
+          row.innerHTML = `
+            <input type="checkbox" ${item.done ? 'checked' : ''} class="accent-amber-500" />
+            <input type="text" value="${item.text.replace(/"/g, '&quot;')}" class="flex-1 bg-transparent focus:outline-none ${item.done ? 'line-through opacity-50' : ''}" />
+            <button class="text-slate-400 hover:text-rose-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          `;
+          row.querySelector('input[type="checkbox"]').onchange = (e) => { item.done = e.target.checked; this.renderEditChecklist(n); };
+          row.querySelector('input[type="text"]').oninput = (e) => { item.text = e.target.value; };
+          row.querySelector('button').onclick = () => { n.checklist.splice(idx, 1); this.renderEditChecklist(n); };
+          container.appendChild(row);
+        });
+        lucide.createIcons();
+      },
+
+      saveAndCloseEditModal() {
+        const n = this.getEditingNote();
+        if (n) {
+          n.title = document.getElementById('editNoteTitle').value.trim();
+          if (n.type === 'text') n.content = document.getElementById('editNoteContent').value;
+          n.updatedAt = Date.now();
+          this.saveData();
+          this.renderAll();
+          this.toast('تغییرات ذخیره شد.', 'success');
+        }
+        this.closeModal('editModal');
+        this.editingNoteId = null;
+      },
+
+      // ==================== پالت رنگ و برچسب ====================
+      renderColorPalette(containerId, onSelect) {
+        const wrap = document.getElementById(containerId);
+        wrap.innerHTML = '';
+        NOTE_COLORS.forEach(c => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `w-6 h-6 rounded-full border ${c.dot} hover:scale-110 transition shadow-xs`;
+          btn.title = c.label;
+          btn.onclick = () => onSelect(c.id);
+          wrap.appendChild(btn);
+        });
+      },
+
+      openLabelPicker() {
+        const list = document.getElementById('labelPickerList');
+        list.innerHTML = '';
+        const selectedLabels = this.labelPickerTarget === 'composer'
+          ? this.composer.labels
+          : (this.labelPickerTarget === 'edit' && this.getEditingNote() ? this.getEditingNote().labels : []);
+
+        this.state.labels.forEach(lbl => {
+          const row = document.createElement('label');
+          row.className = 'flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs cursor-pointer';
+          const checked = selectedLabels.includes(lbl);
+          row.innerHTML = `
+            <span class="flex items-center gap-2">
+              ${this.labelPickerTarget !== 'sidebar' ? `<input type="checkbox" ${checked ? 'checked' : ''} class="accent-amber-500" />` : '<i data-lucide="tag" class="w-3.5 h-3.5 text-slate-400"></i>'}
+              ${lbl}
+            </span>
+          `;
+          if (this.labelPickerTarget !== 'sidebar') {
+            row.querySelector('input').onchange = (e) => {
+              const targetArr = this.labelPickerTarget === 'composer' ? this.composer.labels : this.getEditingNote().labels;
+              if (e.target.checked) {
+                if (!targetArr.includes(lbl)) targetArr.push(lbl);
+              } else {
+                const i = targetArr.indexOf(lbl);
+                if (i > -1) targetArr.splice(i, 1);
+              }
+              if (this.labelPickerTarget === 'composer') this.renderComposerLabels();
+              else this.syncEditModalUI(this.getEditingNote());
+            };
+          }
+          list.appendChild(row);
+        });
+        lucide.createIcons();
+        this.openModal('labelPickerModal');
+      },
+
+      createNewLabel() {
+        const inp = document.getElementById('newLabelInputModal');
+        const val = inp.value.trim();
+        if (!val) return;
+        if (!this.state.labels.includes(val)) {
+          this.state.labels.push(val);
+          this.saveData();
+          this.renderSidebar();
+          this.toast(`برچسب «${val}» ساخته شد.`, 'success');
+        }
+        inp.value = '';
+        this.openLabelPicker();
+      },
+
+      // ==================== امنیت، پسورد و WebAuthn ====================
+      openSecurityModal() {
+        const hasPwd = !!this.state.settings.passwordHash;
+        const hasBio = !!this.state.settings.biometricCredId;
+
+        document.getElementById('secCurrentPassword').classList.toggle('hidden', !hasPwd);
+        document.getElementById('passwordStatusBadge').textContent = hasPwd ? 'تنظیم‌شده' : 'تنظیم‌نشده';
+        document.getElementById('passwordStatusBadge').className = `text-xs px-2 py-0.5 rounded-full font-medium ${hasPwd ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}`;
+
+        document.getElementById('biometricStatusBadge').textContent = hasBio ? 'فعال' : 'غیرفعال';
+        document.getElementById('biometricStatusBadge').className = `text-xs px-2 py-0.5 rounded-full font-medium ${hasBio ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}`;
+        document.getElementById('btnDisableBiometric').classList.toggle('hidden', !hasBio);
+
+        this.openModal('securityModal');
+      },
+
+      async saveMasterPassword() {
+        const curInput = document.getElementById('secCurrentPassword');
+        const newInput = document.getElementById('secNewPassword');
+        const newPwd = newInput.value;
+
+        if (newPwd.length < 4) {
+          this.toast('رمز عبور باید حداقل ۴ کاراکتر باشد.', 'warning');
+          return;
+        }
+        if (this.state.settings.passwordHash) {
+          const curHash = await CryptoUtil.sha256(curInput.value);
+          if (curHash !== this.state.settings.passwordHash) {
+            this.toast('رمز عبور فعلی اشتباه است.', 'error');
+            return;
+          }
+        }
+        this.state.settings.passwordHash = await CryptoUtil.sha256(newPwd);
+        this.saveData();
+        curInput.value = '';
+        newInput.value = '';
+        this.openSecurityModal();
+        this.toast('رمز عبور اصلی با موفقیت ذخیره شد.', 'success');
+      },
+
+      async enableBiometric() {
+        if (!this.state.settings.passwordHash) {
+          this.toast('ابتدا رمز عبور اصلی را تنظیم کنید تا به عنوان پشتیبان استفاده شود.', 'warning');
+          return;
+        }
+        if (!window.PublicKeyCredential) {
+          this.toast('مرورگر شما از احراز هویت بیومتریک (WebAuthn) پشتیبانی نمی‌کند.', 'error');
+          return;
+        }
+        try {
+          const challenge = crypto.getRandomValues(new Uint8Array(32));
+          const userId = crypto.getRandomValues(new Uint8Array(16));
+          const cred = await navigator.credentials.create({
+            publicKey: {
+              challenge,
+              rp: { name: 'کیپ امن' },
+              user: { id: userId, name: 'safe-keep-user', displayName: 'کاربر کیپ امن' },
+              pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+              authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'preferred' },
+              timeout: 60000
+            }
+          });
+          this.state.settings.biometricCredId = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+          this.saveData();
+          this.openSecurityModal();
+          this.toast('احراز هویت با اثر انگشت / تشخیص چهره فعال شد.', 'success');
+        } catch (err) {
+          this.toast('فعال‌سازی بیومتریک لغو شد یا در این محیط در دسترس نیست.', 'warning');
+        }
+      },
+
+      disableBiometric() {
+        this.state.settings.biometricCredId = null;
+        this.saveData();
+        this.openSecurityModal();
+        this.toast('احراز هویت بیومتریک غیرفعال شد.');
+      },
+
+      toggleNoteLock(id) {
+        const n = this.state.notes.find(x => x.id === id);
+        if (!n) return;
+        if (!this.state.settings.passwordHash) {
+          this.toast('ابتدا رمز عبور اصلی را در تنظیمات امنیت تعریف کنید.', 'warning');
+          this.openSecurityModal();
+          return;
+        }
+        if (!n.locked) {
+          n.locked = true;
+          this.state.unlockedNoteIds.delete(id);
+          this.saveData();
+          this.renderAll();
+          this.toast('یادداشت قفل شد.', 'success');
+        } else {
+          if (this.state.unlockedNoteIds.has(id)) {
+            this.state.unlockedNoteIds.delete(id);
+            this.renderAll();
+            this.toast('یادداشت دوباره قفل شد.');
+          } else {
+            this.requestUnlock(id, () => {
+              this.toast('قفل یادداشت موقتاً باز شد.', 'success');
+            });
+          }
+        }
+      },
+
+      requestUnlock(noteId, callback) {
+        if (!this.state.settings.passwordHash) {
+          this.state.unlockedNoteIds.add(noteId);
+          this.renderAll();
+          if (callback) callback();
+          return;
+        }
+        this.pendingUnlockAction = { noteId, callback };
+        document.getElementById('unlockPasswordInput').value = '';
+        document.getElementById('btnUnlockWithBiometric').classList.toggle('hidden', !this.state.settings.biometricCredId);
+        this.openModal('unlockModal');
+      },
+
+      async verifyPasswordUnlock() {
+        const pwd = document.getElementById('unlockPasswordInput').value;
+        const hash = await CryptoUtil.sha256(pwd);
+        if (hash === this.state.settings.passwordHash) {
+          const { noteId, callback } = this.pendingUnlockAction || {};
+          if (noteId) this.state.unlockedNoteIds.add(noteId);
+          this.closeModal('unlockModal');
+          this.renderAll();
+          if (callback) callback();
+        } else {
+          this.toast('رمز عبور اشتباه است.', 'error');
+        }
+      },
+
+      async verifyBiometricUnlock() {
+        try {
+          const credId = Uint8Array.from(atob(this.state.settings.biometricCredId), c => c.charCodeAt(0));
+          const challenge = crypto.getRandomValues(new Uint8Array(32));
+          await navigator.credentials.get({
+            publicKey: {
+              challenge,
+              allowCredentials: [{ id: credId, type: 'public-key' }],
+              userVerification: 'preferred',
+              timeout: 60000
+            }
+          });
+          const { noteId, callback } = this.pendingUnlockAction || {};
+          if (noteId) this.state.unlockedNoteIds.add(noteId);
+          this.closeModal('unlockModal');
+          this.renderAll();
+          if (callback) callback();
+        } catch (err) {
+          this.toast('تایید بیومتریک انجام نشد. می‌توانید از رمز عبور استفاده کنید.', 'warning');
+        }
+      },
+
+      lockAllNotes() {
+        this.state.unlockedNoteIds.clear();
+        this.renderAll();
+        this.toast('تمام یادداشت‌های قفل‌شده دوباره محافظت شدند.', 'success');
+      },
+
+      updateLockAllButton() {
+        document.getElementById('btnLockAll').classList.toggle('hidden', this.state.unlockedNoteIds.size === 0);
+      },
+
+      // ==================== پشتیبان‌گیری و بازیابی (JSON / AES-GCM) ====================
+      async exportData(encrypted) {
+        const payload = {
+          app: 'safe-keep',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          notes: this.state.notes,
+          labels: this.state.labels
+        };
+        let finalObj = payload;
+        let filename = `safe-keep-backup-${new Date().toISOString().slice(0, 10)}.json`;
+
+        if (encrypted) {
+          const pwd = document.getElementById('exportEncryptPassword').value;
+          if (!pwd || pwd.length < 4) {
+            this.toast('برای رمزنگاری فایل، رمزی با حداقل ۴ کاراکتر وارد کنید.', 'warning');
+            return;
+          }
+          finalObj = await CryptoUtil.encryptJSON(payload, pwd);
+          filename = `safe-keep-ENCRYPTED-${new Date().toISOString().slice(0, 10)}.json`;
+        }
+
+        const blob = new Blob([JSON.stringify(finalObj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast(encrypted ? 'فایل رمزنگاری‌شده دانلود شد.' : 'فایل پشتیبان JSON دانلود شد.', 'success');
+      },
+
+      async importData(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          let data = JSON.parse(text);
+
+          if (data.encrypted) {
+            const pwd = document.getElementById('importDecryptPassword').value;
+            if (!pwd) {
+              this.toast('این فایل رمزنگاری‌شده است. لطفاً رمز آن را وارد کنید.', 'warning');
+              event.target.value = '';
+              return;
+            }
+            data = await CryptoUtil.decryptJSON(data, pwd);
+          }
+
+          if (!Array.isArray(data.notes)) throw new Error('Invalid format');
+          const mode = document.querySelector('input[name="importMode"]:checked').value;
+
+          if (mode === 'replace') {
+            this.state.notes = data.notes;
+            this.state.labels = data.labels || this.state.labels;
+          } else {
+            const existingIds = new Set(this.state.notes.map(n => n.id));
+            data.notes.forEach(n => {
+              if (!existingIds.has(n.id)) this.state.notes.push(n);
+            });
+            (data.labels || []).forEach(l => {
+              if (!this.state.labels.includes(l)) this.state.labels.push(l);
+            });
+          }
+
+          this.saveData();
+          this.renderAll();
+          this.closeModal('backupModal');
+          this.toast('اطلاعات با موفقیت بازیابی شد.', 'success');
+        } catch (err) {
+          this.toast('خطا در خواندن یا رمزگشایی فایل پشتیبان.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      },
+
+      // ==================== ابزارهای مودال ====================
+      openModal(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        lucide.createIcons();
+      },
+      closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+</body>
+</html>
